@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA 1 PS6 4DX — Lixo (Raytraced Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #05070d; color: #f8fafc; font-family: var(--font-sans);
+      touch-action: none;
+    }
+    .font-mono-tech { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    #gameCanvas { display: block; width: 100%; height: 100%; }
+    .ps6-glass {
+      background: rgba(9, 13, 22, 0.72);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .ctrl-btn {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.07s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .ctrl-btn:hover { border-color: rgba(56, 189, 248, 0.55); }
+    .ctrl-btn:active, .ctrl-btn.active {
+      transform: translateY(2px) scale(0.96);
+      background: rgba(14, 165, 233, 0.45);
+      border-color: rgba(125, 211, 252, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="relative w-screen h-screen overflow-hidden">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <header class="pointer-events-none absolute top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+      <div class="pointer-events-auto ps6-glass rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-3.5">
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-sky-300 font-bold">Fase</div>
+          <div id="hudStage" class="font-mono-tech text-xs sm:text-sm font-extrabold text-white">1/15</div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div class="hidden sm:block max-w-[170px]">
+          <div id="hudAct" class="text-[9px] uppercase tracking-widest text-amber-300 font-bold truncate">Ato I • Madrugada</div>
+          <div id="hudStoryTitle" class="text-xs font-extrabold text-white truncate">A Varredura de Neon</div>
+        </div>
+        <div class="h-6 w-px bg-white/15 hidden sm:block"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-rose-300 font-bold">HP / Esc</div>
+          <div id="hudHp" class="font-mono-tech text-xs sm:text-sm font-extrabold text-rose-300">100/50</div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-amber-300 font-bold">Pontos</div>
+          <div id="hudScore" class="font-mono-tech text-xs sm:text-sm font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-emerald-300 font-bold">Saco</div>
+          <div id="hudBag" class="font-mono-tech text-xs sm:text-sm font-extrabold text-emerald-300">0/10</div>
+        </div>
+        <div class="h-6 w-px bg-white/15 hidden md:block"></div>
+        <div class="hidden md:block">
+          <div class="text-[9px] uppercase tracking-widest text-cyan-300 font-bold">Boss</div>
+          <div id="hudBoss" class="font-mono-tech text-xs sm:text-sm font-extrabold text-cyan-200">100%</div>
+        </div>
+        <div class="h-6 w-px bg-white/15 hidden md:block"></div>
+        <div class="hidden md:block">
+          <div class="text-[9px] uppercase tracking-widest text-orange-300 font-bold">Destruir</div>
+          <div id="hudDestruct" class="font-mono-tech text-xs sm:text-sm font-extrabold text-orange-300">0/0</div>
+        </div>
+        <div class="h-6 w-px bg-white/15 hidden lg:block"></div>
+        <div class="hidden lg:block">
+          <div class="text-[9px] uppercase tracking-widest text-indigo-300 font-bold">Horas</div>
+          <div id="hudHours" class="font-mono-tech text-xs sm:text-sm font-extrabold text-indigo-200">0.0h</div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-emerald-300 font-bold">Online</div>
+          <div id="hudPeers" class="font-mono-tech text-xs sm:text-sm font-extrabold text-emerald-300">1</div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-violet-300 font-bold">Bots</div>
+          <div id="hudBots" class="font-mono-tech text-xs sm:text-sm font-extrabold text-violet-300">0</div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-rose-300 font-bold">Rivais</div>
+          <div id="hudRivalBots" class="font-mono-tech text-xs sm:text-sm font-extrabold text-rose-300">0</div>
+        </div>
+        <div class="h-6 w-px bg-white/15 hidden sm:block"></div>
+        <div class="hidden sm:block">
+          <div class="text-[9px] uppercase tracking-widest text-sky-300 font-bold">IA</div>
+          <div id="hudAiMode" class="font-mono-tech text-xs sm:text-sm font-extrabold text-sky-200">MANUAL</div>
+        </div>
+        <div class="h-6 w-px bg-white/15 hidden sm:block"></div>
+        <div class="hidden sm:block">
+          <div class="text-[9px] uppercase tracking-widest text-slate-300 font-bold">Missões</div>
+          <div id="hudMissionMode" class="font-mono-tech text-xs sm:text-sm font-extrabold text-slate-200">NADA</div>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        <button id="btnSnowball" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-sky-200">NEVE [B]</button>
+        <button id="btnCompact" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-teal-300">COMPACTAR [C]</button>
+        <button id="btnRageEngine" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-orange-300">RAGE [G]</button>
+        <button id="btnBotAi" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-violet-300">BOTS: ON</button>
+        <button id="btnEnemyBotAi" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-rose-300">RIVAIS: ON</button>
+        <button id="btnAutoFire" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-cyan-300">TIRO AUTO: OFF</button>
+        <button id="btnAutoPilot" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-amber-200">AUTO: OFF</button>
+        <button id="btnCup" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-amber-300">COPA</button>
+        <button id="btnGemini" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-sky-300">GEMINI</button>
+        <button id="btnRadio" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-emerald-300">RÁDIO</button>
+        <button id="btnExportHtml" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-amber-200">EXPORTAR</button>
+        <button id="btnMenu" type="button" class="ctrl-btn rounded-xl px-2.5 py-2 text-[11px] font-extrabold text-white">MENU</button>
+      </div>
+    </header>
+
+    <!-- Radar Circular -->
+    <canvas id="radarCanvas" width="136" height="136" class="pointer-events-none fixed bottom-24 left-3 z-20 rounded-full ps6-glass"></canvas>
+
+    <!-- Toast -->
+    <div id="toastBox" class="pointer-events-none hidden fixed top-20 left-1/2 -translate-x-1/2 z-20 ps6-glass rounded-2xl px-4 py-2 text-xs sm:text-sm font-extrabold text-sky-200"></div>
+
+    <!-- Briefing Narrativo da Fase -->
+    <div id="storyBanner" class="pointer-events-none hidden fixed top-20 right-3 sm:right-4 z-20 ps6-glass rounded-2xl px-4 py-3 max-w-sm border-l-4 border-sky-400">
+      <div id="storyBannerAct" class="text-[10px] uppercase tracking-widest text-amber-300 font-extrabold">Ato I • Fase 1</div>
+      <div id="storyBannerTitle" class="text-sm font-black text-white">A Varredura de Neon</div>
+      <p id="storyBannerText" class="text-[11px] text-slate-300 mt-0.5 leading-snug"></p>
+    </div>
+
+    <!-- Controles Inferiores -->
+    <footer class="pointer-events-none absolute bottom-0 left-0 right-0 z-20 p-3 flex items-end justify-between gap-2">
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="btnLeft" type="button" class="ctrl-btn rounded-2xl px-4 py-3 text-sm font-black text-white">◀</button>
+        <button id="btnUp" type="button" class="ctrl-btn rounded-2xl px-4 py-3 text-sm font-black text-white">▲</button>
+        <button id="btnDown" type="button" class="ctrl-btn rounded-2xl px-4 py-3 text-sm font-black text-white">▼</button>
+        <button id="btnRight" type="button" class="ctrl-btn rounded-2xl px-4 py-3 text-sm font-black text-white">▶</button>
+      </div>
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="btnFire" type="button" class="ctrl-btn rounded-2xl px-4 py-3 text-xs sm:text-sm font-black text-amber-300">TIRO [F]</button>
+      </div>
+    </footer>
+
+    <!-- Modal Principal -->
+    <div id="menuModal" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-md">
+      <div class="ps6-glass w-full max-w-2xl rounded-3xl p-5 sm:p-7 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[10px] font-bold uppercase tracking-widest mb-2">
+            PS6 Raytraced PBR • Asfalto Molhado • 15 Fases
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">GTA 1 PS6 4DX — Lixo</h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Iluminação PBR, reflexos em asfalto úmido, faróis volumétricos, compactação (<strong class="text-teal-300">[C]</strong>) e bolas de neve (<strong class="text-sky-300">[B]</strong>).
+            </p>
+          </div>
+          <button id="btnPreset" type="button" class="ctrl-btn rounded-xl px-3 py-2 text-xs font-extrabold text-sky-300">PS6 Ultra</button>
+        </div>
+
+        <div class="mb-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">Operador</div>
+          <div id="charGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="mb-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">Fase Inicial (1–15)</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="stageInput" type="number" min="1" max="15" value="1"
+              class="w-32 rounded-xl bg-slate-900/90 border border-white/20 px-3 py-2 text-sm font-mono-tech font-bold text-white" />
+            <button id="btnMultiPing" type="button" class="ctrl-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-emerald-300">
+              Multiplayer Broadcast
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3 mb-5 text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+          <span><strong class="text-white">Dirigir:</strong> WASD / Setas</span>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="btnContinue" type="button" class="ctrl-btn rounded-2xl px-5 py-3 text-xs sm:text-sm font-extrabold text-emerald-300">
+            Continuar Turno
+          </button>
+          <button id="btnPlayAuto" type="button" class="ctrl-btn rounded-2xl px-5 py-3 text-xs sm:text-sm font-extrabold text-sky-200">
+            Iniciar + AUTO
+          </button>
+          <button id="btnPlay" type="button" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300 text-slate-950 font-black text-sm cursor-pointer shadow-lg">
+            Iniciar Turno
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Campeonatos -->
+    <div id="cupModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+      <div class="ps6-glass w-full max-w-lg rounded-3xl p-5 max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-black text-amber-300">Campeonatos & Ranking</h2>
+            <span id="cupOnlineBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">ONLINE</span>
+          </div>
+          <button id="btnCloseCup" type="button" class="ctrl-btn rounded-xl px-3 py-1.5 text-xs font-bold text-white">Fechar</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <input id="cupPilotName" type="text" maxlength="16" placeholder="Nome do piloto"
+            class="flex-1 min-w-[140px] rounded-xl bg-slate-900/90 border border-white/20 px-3 py-2 text-xs font-bold text-white" />
+          <button id="btnSyncCup" type="button" class="ctrl-btn rounded-xl px-3 py-2 text-xs font-extrabold text-sky-300">Sincronizar</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <button id="btnSubmitCup" type="button" class="ctrl-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-emerald-300">Enviar Pontuação Atual</button>
+          <button id="btnResetCup" type="button" class="ctrl-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-rose-300">Limpar Ranking</button>
+        </div>
+        <div id="cupList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Modal Copiloto Gemini -->
+    <div id="geminiModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+      <div class="ps6-glass w-full max-w-lg rounded-3xl p-5 max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-black text-sky-300">Copiloto Gemini</h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 border border-sky-400/40 text-sky-200">gemini-3-flash-preview</span>
+          </div>
+          <button id="btnCloseGemini" type="button" class="ctrl-btn rounded-xl px-3 py-1.5 text-xs font-bold text-white">Fechar</button>
+        </div>
+        <p class="text-xs text-slate-300 mb-3">
+          Peça tática para o Boss, rota de coleta ou lore da fase atual.
+        </p>
+        <div class="flex gap-2 mb-3">
+          <input id="geminiPrompt" type="text" maxlength="180" placeholder="Ex.: Como derrubar o Boss mais rápido?"
+            class="flex-1 rounded-xl bg-slate-900/90 border border-white/20 px-3 py-2 text-xs font-semibold text-white" />
+          <button id="btnAskGemini" type="button" class="ctrl-btn rounded-xl px-4 py-2 text-xs font-extrabold text-amber-300">Enviar</button>
+        </div>
+        <div id="geminiOutput" class="rounded-2xl bg-slate-950/75 border border-white/10 p-3.5 text-xs text-slate-200 leading-relaxed min-h-[96px]">
+          Pronto para analisar a fase atual.
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Rádio Spotify -->
+    <div id="radioModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+      <div class="ps6-glass w-full max-w-md rounded-3xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-black text-emerald-300">Rádio Vice City (Spotify)</h2>
+          <button id="btnCloseRadio" type="button" class="ctrl-btn rounded-xl px-3 py-1.5 text-xs font-bold text-white">Fechar</button>
+        </div>
+        <iframe
+          class="w-full rounded-2xl"
+          src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4o1oenSJRJd?utm_source=generator&theme=0"
+          height="152"
+          frameBorder="0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy"></iframe>
+      </div>
+    </div>
+
+    <!-- Modal Final da Campanha -->
+    <div id="endingModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+      <div class="ps6-glass w-full max-w-lg rounded-3xl p-6 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+          Campanha Concluída • PS6 Raytraced
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Turno Finalizado!</h2>
+        <p id="endingSubtitle" class="text-xs sm:text-sm text-slate-300 mb-3">
+          Você limpou as 15 fases e derrubou o Boss final.
+        </p>
+        <div id="endingEpilogue" class="rounded-2xl bg-slate-950/75 border border-white/10 p-3.5 mb-5 text-left text-xs text-slate-200 leading-relaxed"></div>
+
+        <div class="grid grid-cols-3 gap-2.5 mb-5 text-left">
+          <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-3">
+            <div class="text-[10px] uppercase text-amber-300 font-bold">Pontos</div>
+            <div id="endScore" class="font-mono-tech text-base sm:text-lg font-extrabold text-white">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-3">
+            <div class="text-[10px] uppercase text-rose-300 font-bold">Abates</div>
+            <div id="endKills" class="font-mono-tech text-base sm:text-lg font-extrabold text-white">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-3">
+            <div class="text-[10px] uppercase text-sky-300 font-bold">Ciclo</div>
+            <div id="endCycle" class="font-mono-tech text-base sm:text-lg font-extrabold text-white">NG+0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button id="btnEndingCup" type="button" class="ctrl-btn rounded-2xl px-4 py-2.5 text-xs font-extrabold text-emerald-300">Ver Ranking</button>
+          <button id="btnEndingNgPlus" type="button" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-amber-300 text-slate-950 font-black text-xs cursor-pointer">
+            Iniciar NG+
+          </button>
+          <button id="btnEndingRestart" type="button" class="ctrl-btn rounded-2xl px-4 py-2.5 text-xs font-extrabold text-white">Fase 1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'gta_lixo_ps6_save_v1';
+      const CUP_KEY = 'gta_lixo_ps6_cup_v1';
+      const WORLD_HALF = 95;
+      const MAX_STAGES = 15;
+      const CAMPAIGN_CHAPTERS = [
+        { act: 'Ato I • Docas', title: 'A Varredura de Neon', text: 'As docas amanhecem cobertas de lixo tóxico após o blecaute. Limpe o setor e teste o compactador.' },
+        { act: 'Ato I • Docas', title: 'Sinais na Chuva', text: 'Batedores do Sindicato interceptam a rota. Mantenha o escudo ativo entre os contêineres.' },
+        { act: 'Ato I • Docas', title: 'Guindaste Quebrado', text: 'Um caminhão blindado bloqueia a saída sul. Use bolas de neve para quebrar o ritmo do Boss.' },
+        { act: 'Ato I • Docas', title: 'Pedágio da Maré', text: 'A maré traz sucata eletrônica e rivais agressivos. Compacte cedo para ganhar bônus.' },
+        { act: 'Ato II • Centro', title: 'Avenida dos Espelhos', text: 'O asfalto molhado reflete os holofotes da polícia privada. Não perca a linha de tiro.' },
+        { act: 'Ato II • Centro', title: 'Fumaça no Túnel', text: 'Restos industriais entopem os bueiros. Os bots aliados ajudam a abrir caminho.' },
+        { act: 'Ato II • Centro', title: 'Cobrança do Sindicato', text: 'Os rivais montaram uma emboscada coordenada. Flanqueie e recupere kits.' },
+        { act: 'Ato II • Centro', title: 'Queda do Letreiro', text: 'O Boss do distrito entra em sobrecarga. Compactar sacos acelera a queda da blindagem.' },
+        { act: 'Ato III • Usina', title: 'Núcleo Frio', text: 'A usina de resíduos opera no limite. O frio intenso favorece suas bolas de neve.' },
+        { act: 'Ato III • Usina', title: 'Comboio Fantasma', text: 'Caminhões sem placa disputam cada tonelada. Mantenha a distância do fogo cruzado.' },
+        { act: 'Ato III • Usina', title: 'Protocolo Cinza', text: 'A diretoria tenta apagar as provas do desastre. Resista ao cerco da usina.' },
+        { act: 'Ato III • Usina', title: 'Colapso de Tensão', text: 'O Boss de assalto assume o pátio central com salvas triplas.' },
+        { act: 'Ato IV • Torre', title: 'Rota da Aurora', text: 'Último trecho antes da torre. Cada coleta alimenta a resistência da cidade.' },
+        { act: 'Ato IV • Torre', title: 'Cerco Final', text: 'Toda a frota rival converge para o depósito. Não deixe o saco transbordar.' },
+        { act: 'Ato IV • Torre', title: 'O Arquiteto do Lixo', text: 'Derrube o Boss final para devolver o horizonte limpo a Leonida + Vice City.' }
+      ];
+      const CHARACTERS = [
+        { id: 'kael', name: 'Kael', color: 0x38bdf8, hpBonus: 15, shieldBonus: 20, speedMult: 1.12 },
+        { id: 'nyx', name: 'Nyx', color: 0x94a3b8, hpBonus: 5, shieldBonus: 15, speedMult: 1.18 },
+        { id: 'orion', name: 'Orion', color: 0xf97316, hpBonus: 35, shieldBonus: 25, speedMult: 0.98 },
+        { id: 'solaris', name: 'Solaris', color: 0xfacc15, hpBonus: 20, shieldBonus: 20, speedMult: 1.09 },
+        { id: 'vex', name: 'Vex', color: 0x10b981, hpBonus: 15, shieldBonus: 15, speedMult: 1.14 },
+        { id: 'nova', name: 'Nova', color: 0xe11d48, hpBonus: 10, shieldBonus: 30, speedMult: 1.07 },
+        { id: 'zenith', name: 'Zenith', color: 0x6366f1, hpBonus: 25, shieldBonus: 15, speedMult: 1.05 },
+        { id: 'aether', name: 'Aether', color: 0x2dd4bf, hpBonus: 20, shieldBonus: 25, speedMult: 1.11 }
+      ];
+
+      const TRASH_TYPES = [
+        { label: 'Reciclável', color: 0x22c55e, pts: 120, bag: 1 },
+        { label: 'Eletrônico', color: 0x38bdf8, pts: 180, bag: 1 },
+        { label: 'Tóxico 4DX', color: 0xa855f7, pts: 260, bag: 2 },
+        { label: 'Sucata', color: 0xf59e0b, pts: 150, bag: 1 }
+      ];
+
+      const PRESETS = [
+        { name: 'PS6 Ultra', dpr: 2, snowCount: 150, trafficCount: 12, exposure: 1.24, fogDensity: 0.0042, fogColor: 0x090f1d },
+        { name: 'RAGE Engine', dpr: 2, snowCount: 95, trafficCount: 15, exposure: 1.38, fogDensity: 0.0036, fogColor: 0x1b0b09 },
+        { name: 'RT Balanced', dpr: 1.5, snowCount: 95, trafficCount: 9, exposure: 1.14, fogDensity: 0.0052, fogColor: 0x090f1d },
+        { name: 'Performance', dpr: 1.15, snowCount: 55, trafficCount: 6, exposure: 1.05, fogDensity: 0.0065, fogColor: 0x070a14 }
+      ];
+
+      const state = {
+        running: false,
+        pausedByModal: true,
+        stage: 1,
+        charIndex: 0,
+        presetIndex: 0,
+        score: 0,
+        kills: 0,
+        bag: 0,
+        bagMax: 10,
+        hours: 0,
+        ngPlus: 0,
+        autoFire: false,
+        autoPilot: false,
+        botAiEnabled: true,
+        enemyBotAiEnabled: true,
+        missionsMode: 'nada',
+        autoStuckTimer: 0,
+        autoLastX: 0,
+        autoLastZ: 12,
+        autoMode: 'MANUAL',
+        fireCd: 0,
+        snowCd: 0,
+        familyCombo: 0,
+        kitRespawnTimer: 8,
+        truck: { x: 0, z: 12, angle: 0, speed: 0, hp: 100, maxHp: 100, shield: 50, maxShield: 50, mesh: null, wheels: [] },
+        boss: { x: 0, z: -48, hp: 0, maxHp: 0, shootCd: 1.6, mesh: null },
+        depot: { x: 0, z: -72, mesh: null },
+        eiffel: null,
+        buildings: [],
+        lamps: [],
+        trashItems: [],
+        kits: [],
+        traffic: [],
+        enemies: [],
+        interceptors: [],
+        destructibles: [],
+        destructTotal: 0,
+        shots: [],
+        snowballs: [],
+        enemyShots: [],
+        sparks: [],
+        bots: [],
+        rivalBots: [],
+        peers: {},
+        cupScores: [],
+        snowGroup: null,
+        envMap: null,
+        input: { left: false, right: false, up: false, down: false, fire: false }
+      };
+
+      let scene = null;
+      let camera = null;
+      let renderer = null;
+      let multiChannel = null;
+      const clientId = 'p_' + Math.random().toString(36).slice(2, 8);
+
+      function inRange(ax, az, bx, bz, r) {
+        return Math.hypot(ax - bx, az - bz) <= r;
+      }
+
+      function broadcastCupSync(requestOnly) {
+        if (!multiChannel) return;
+        try {
+          if (requestOnly) {
+            multiChannel.postMessage({ type: 'cup_sync', id: clientId, entries: state.cupScores.slice(0, 8) });
+          }
+        } catch (_) {}
+      }
+
+      function applyEnginePreset() {
+        const p = PRESETS[state.presetIndex] || PRESETS[0];
+        const presetBtn = document.getElementById('btnPreset');
+        if (presetBtn) presetBtn.textContent = p.name;
+        if (renderer) {
+          renderer.setPixelRatio(Math.min(p.dpr, window.devicePixelRatio || 1));
+          renderer.toneMappingExposure = p.exposure;
+        }
+        if (scene) {
+          if (p.fogColor !== undefined) {
+            scene.background = new THREE.Color(p.fogColor);
+            if (scene.fog) scene.fog.color.setHex(p.fogColor);
+          }
+          if (scene.fog) scene.fog.density = p.fogDensity;
+        }
+        buildSnowField();
+        showToast(`Engine: ${p.name}`);
+      }
+
+      function addEntity(obj) {
+        if (scene && obj) scene.add(obj);
+        return obj;
+      }
+
+      function removeEntity(obj) {
+        if (scene && obj) scene.remove(obj);
+      }
+
+      function clearGroupArray(arr) {
+        while (arr && arr.length > 0) {
+          const item = arr.pop();
+          if (item && item.mesh) removeEntity(item.mesh);
+        }
+      }
+
+      // Gera textura procedural de asfalto úmido com faixas e sarjetas para reflexo PBR
+      function createWetAsphaltTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#181c24';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 4500; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const v = 16 + Math.floor(Math.random() * 28);
+          ctx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.35)`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+
+        // Faixas de avenida
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.22)';
+        ctx.fillRect(16, 0, 8, 512);
+        ctx.fillRect(488, 0, 8, 512);
+
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+        for (let y = 16; y < 512; y += 64) {
+          ctx.fillRect(250, y, 12, 34);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 14);
+        return tex;
+      }
+
+      // Gera mapa de ambiente procedural (PMREM) para reflexos metálicos e de asfalto
+      function buildEnvironmentMap() {
+        if (!renderer || !scene || typeof THREE.PMREMGenerator === 'undefined') return;
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x0b1220);
+
+        const skyDome = new THREE.Mesh(
+          new THREE.SphereGeometry(40, 24, 16),
+          new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.BackSide })
+        );
+        envScene.add(skyDome);
+
+        const stripA = new THREE.Mesh(new THREE.BoxGeometry(30, 2, 2), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+        stripA.position.set(0, 14, -18);
+        envScene.add(stripA);
+
+        const stripB = new THREE.Mesh(new THREE.BoxGeometry(24, 2, 2), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        stripB.position.set(18, 10, 12);
+        envScene.add(stripB);
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const rt = pmrem.fromScene(envScene, 0.04);
+        state.envMap = rt.texture;
+        scene.environment = state.envMap;
+        pmrem.dispose();
+      }
+
+      function initThree() {
+        const canvas = document.getElementById('gameCanvas');
+        if (!canvas || typeof THREE === 'undefined') return;
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x060913);
+        scene.fog = new THREE.FogExp2(0x090f1d, 0.0042);
+
+        camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 480);
+        camera.position.set(0, 44, 38);
+        camera.lookAt(0, 0, -4);
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        const p = PRESETS[state.presetIndex] || PRESETS[0];
+        renderer.setPixelRatio(Math.min(p.dpr, window.devicePixelRatio || 1));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = p.exposure;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+
+        buildEnvironmentMap();
+
+        // Iluminação cinematográfica de 3 pontos
+        const hemi = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.05);
+        scene.add(hemi);
+
+        const sun = new THREE.DirectionalLight(0xfff1d6, 1.85);
+        sun.position.set(58, 92, 42);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.camera.near = 10;
+        sun.shadow.camera.far = 260;
+        const d = 120;
+        sun.shadow.camera.left = -d;
+        sun.shadow.camera.right = d;
+        sun.shadow.camera.top = d;
+        sun.shadow.camera.bottom = -d;
+        sun.shadow.bias = -0.0005;
+        scene.add(sun);
+
+        const rim = new THREE.DirectionalLight(0x38bdf8, 0.85);
+        rim.position.set(-60, 40, -55);
+        scene.add(rim);
+
+        // Asfalto molhado PBR
+        const asphaltTex = createWetAsphaltTexture();
+        const road = new THREE.Mesh(
+          new THREE.PlaneGeometry(WORLD_HALF * 2.6, WORLD_HALF * 2.6),
+          new THREE.MeshStandardMaterial({
+            map: asphaltTex,
+            roughness: 0.24,
+            metalness: 0.42,
+            envMapIntensity: 1.25
+          })
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.receiveShadow = true;
+        scene.add(road);
+
+        buildCityDecor();
+        buildTruckMesh();
+        buildSnowField();
+      }
+
+      function buildCityDecor() {
+        if (!scene) return;
+        clearGroupArray(state.buildings);
+        state.lamps = [];
+
+        const facadeColors = [0x1e293b, 0x0f172a, 0x172033, 0x263042];
+        for (let i = 0; i < 28; i++) {
+          const ang = (i / 28) * Math.PI * 2;
+          const dist = 80 + (i % 3) * 15;
+          const w = 11 + (i % 2) * 4;
+          const h = 22 + (i % 6) * 10;
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, w),
+            new THREE.MeshStandardMaterial({
+              color: facadeColors[i % facadeColors.length],
+              roughness: 0.35,
+              metalness: 0.6,
+              envMapIntensity: 1.1
+            })
+          );
+          mesh.position.set(Math.cos(ang) * dist, h / 2, Math.sin(ang) * dist);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          scene.add(mesh);
+          state.buildings.push({ mesh });
+        }
+
+        // Postes de iluminação urbana
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const r = 56;
+          const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.32, 11, 8),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.3 })
+          );
+          pole.position.set(Math.cos(ang) * r, 5.5, Math.sin(ang) * r);
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.65, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+          );
+          bulb.position.set(Math.cos(ang) * r, 11.2, Math.sin(ang) * r);
+          scene.add(pole, bulb);
+          state.lamps.push(bulb);
+        }
+
+        if (!state.eiffel) {
+          const eiffel = new THREE.Group();
+          const mat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.22 });
+          for (let s = 0; s < 4; s++) {
+            const w = 14 - s * 2.8;
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(w, 6, w), mat);
+            seg.position.y = 3 + s * 5.8;
+            seg.castShadow = true;
+            eiffel.add(seg);
+          }
+          const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 2.2, 14, 8), mat);
+          spire.position.y = 30;
+          eiffel.add(spire);
+          eiffel.position.set(44, 0, -44);
+          state.eiffel = eiffel;
+          scene.add(eiffel);
+        }
+
+        if (!state.depot.mesh) {
+          const depotGroup = new THREE.Group();
+          const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(8.2, 8.8, 0.9, 28),
+            new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.35, metalness: 0.5 })
+          );
+          pad.position.y = 0.45;
+          pad.receiveShadow = true;
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(7.8, 0.25, 10, 36),
+            new THREE.MeshBasicMaterial({ color: 0x34d399 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.95;
+          depotGroup.add(pad, ring);
+          depotGroup.position.set(state.depot.x, 0, state.depot.z);
+          state.depot.mesh = depotGroup;
+          scene.add(depotGroup);
+        }
+      }
+
+      function buildTruckMesh() {
+        if (!scene) return;
+        const t = state.truck;
+        if (t.mesh) removeEntity(t.mesh);
+        const ch = CHARACTERS[state.charIndex] || CHARACTERS[0];
+        const g = new THREE.Group();
+
+        // Caçamba industrial com frisos metálicos
+        const bed = new THREE.Mesh(
+          new THREE.BoxGeometry(3.8, 2.5, 5.4),
+          new THREE.MeshStandardMaterial({ color: ch.color, roughness: 0.28, metalness: 0.72, envMapIntensity: 1.3 })
+        );
+        bed.position.set(0, 1.85, 0.9);
+        bed.castShadow = true;
+        bed.receiveShadow = true;
+        g.add(bed);
+
+        const cab = new THREE.Mesh(
+          new THREE.BoxGeometry(3.5, 2.2, 2.5),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.55 })
+        );
+        cab.position.set(0, 1.75, -2.2);
+        cab.castShadow = true;
+        g.add(cab);
+
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(3.15, 0.85, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 })
+        );
+        visor.position.set(0, 2.25, -3.42);
+        g.add(visor);
+
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+        [-1.25, 1.25].forEach((lx) => {
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.4, 0.25), lampMat);
+          head.position.set(lx, 1.15, -3.48);
+          g.add(head);
+        });
+
+        // Rodas com aro metálico
+        t.wheels = [];
+        const wheelGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.65, 16);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.75, metalness: 0.2 });
+        [[-1.95, 0.85, -2.0], [1.95, 0.85, -2.0], [-1.95, 0.85, 1.7], [1.95, 0.85, 1.7]].forEach(([wx, wy, wz]) => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat);
+          w.position.set(wx, wy, wz);
+          w.castShadow = true;
+          g.add(w);
+          t.wheels.push(w);
+        });
+
+        t.mesh = g;
+        t.mesh.position.set(t.x, 0, t.z);
+        t.mesh.rotation.y = t.angle;
+        scene.add(g);
+      }
+
+      function buildSnowField() {
+        if (!scene) return;
+        if (state.snowGroup) scene.remove(state.snowGroup);
+        const p = PRESETS[state.presetIndex] || PRESETS[0];
+        const group = new THREE.Group();
+        const geo = new THREE.SphereGeometry(0.26, 6, 6);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.75 });
+        for (let i = 0; i < p.snowCount; i++) {
+          const flake = new THREE.Mesh(geo, mat);
+          flake.position.set((Math.random() - 0.5) * 140, Math.random() * 45, (Math.random() - 0.5) * 140);
+          flake.userData = { speed: 6 + Math.random() * 8 };
+          group.add(flake);
+        }
+        state.snowGroup = group;
+        scene.add(group);
+      }
+
+      function spawnSparks(x, z, colorHex, count) {
+        if (!scene) return;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 8 + Math.random() * 18;
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, 0.35, 0.8),
+            new THREE.MeshBasicMaterial({ color: colorHex })
+          );
+          mesh.position.set(x, 1.6, z);
+          mesh.rotation.y = ang;
+          addEntity(mesh);
+          state.sparks.push({ x, z, vx: Math.cos(ang) * spd, vz: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25, mesh });
+        }
+      }
+
+      function spawnTrashBatch(count) {
+        if (!scene) return;
+        for (let i = 0; i < count; i++) {
+          const type = TRASH_TYPES[Math.floor(Math.random() * TRASH_TYPES.length)];
+          const x = (Math.random() - 0.5) * 110;
+          const z = (Math.random() - 0.5) * 110;
+          const mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.15, 1.25, 2.1, 12),
+            new THREE.MeshStandardMaterial({ color: type.color, roughness: 0.3, metalness: 0.55 })
+          );
+          mesh.position.set(x, 1.15, z);
+          mesh.castShadow = true;
+          addEntity(mesh);
+          state.trashItems.push({ x, z, type, mesh });
+        }
+      }
+
+      function spawnKit(x, z, kind) {
+        if (!scene) return;
+        const color = kind === 'hp' ? 0xf43f5e : 0x38bdf8;
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 2.2, 2.2),
+          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, roughness: 0.25, metalness: 0.6 })
+        );
+        mesh.position.set(x, 1.4, z);
+        mesh.castShadow = true;
+        addEntity(mesh);
+        state.kits.push({ x, z, kind, mesh });
+      }
+
+      // Cria objetos destrutíveis (caçambas, barricadas, hidrantes e barris explosivos) por fase
+      function spawnDestructibleBatch(stageNum) {
+        if (!scene) return;
+        const isDemoStage = stageNum % 3 === 0 || stageNum >= 12;
+        const count = (isDemoStage ? 10 : 5) + Math.min(8, Math.floor(stageNum * 0.7));
+        const kinds = [
+          { kind: 'barrel', label: 'Barril Explosivo', color: 0xef4444, hp: 28, pts: 340, radius: 2.8, explosive: true, w: 1.7, h: 2.6, d: 1.7 },
+          { kind: 'barricade', label: 'Barricada', color: 0xf59e0b, hp: 40, pts: 220, radius: 3.4, explosive: false, w: 4.8, h: 1.7, d: 1.4 },
+          { kind: 'container', label: 'Contêiner', color: 0x64748b, hp: 62, pts: 380, radius: 4.2, explosive: false, w: 5.2, h: 2.8, d: 2.6 },
+          { kind: 'hydrant', label: 'Hidrante', color: 0x38bdf8, hp: 22, pts: 180, radius: 2.3, explosive: false, w: 1.2, h: 2.2, d: 1.2 }
+        ];
+
+        for (let i = 0; i < count; i++) {
+          const spec = kinds[(i + stageNum) % kinds.length];
+          const ang = (i / Math.max(1, count)) * Math.PI * 2 + stageNum * 0.35;
+          const dist = 22 + (i % 4) * 14;
+          const x = Math.max(-WORLD_HALF + 12, Math.min(WORLD_HALF - 12, Math.cos(ang) * dist));
+          const z = Math.max(-WORLD_HALF + 12, Math.min(WORLD_HALF - 12, Math.sin(ang) * dist));
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(spec.w, spec.h, spec.d),
+            new THREE.MeshStandardMaterial({
+              color: spec.color,
+              emissive: spec.explosive ? 0x7f1d1d : 0x0f172a,
+              emissiveIntensity: spec.explosive ? 0.35 : 0.12,
+              roughness: 0.34,
+              metalness: 0.65
+            })
+          );
+          mesh.position.set(x, spec.h / 2, z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          addEntity(mesh);
+          state.destructibles.push({
+            x, z,
+            hp: spec.hp + stageNum * 4,
+            pts: spec.pts,
+            radius: spec.radius,
+            explosive: spec.explosive,
+            label: spec.label,
+            mesh
+          });
+        }
+        state.destructTotal = state.destructibles.length;
+      }
+
+      function damageDestructible(idx, dmg, sourceLabel) {
+        const obj = state.destructibles[idx];
+        if (!obj) return false;
+        obj.hp -= dmg;
+        spawnSparks(obj.x, obj.z, obj.explosive ? 0xf97316 : 0xfacc15, 6);
+        if (obj.hp > 0) return false;
+
+        const { x, z, pts, explosive, label, mesh } = obj;
+        removeEntity(mesh);
+        state.destructibles.splice(idx, 1);
+        state.kills++;
+        state.score += pts;
+
+        if (explosive) {
+          spawnSparks(x, z, 0xff5722, 18);
+          for (let e = state.enemies.length - 1; e >= 0; e--) {
+            const en = state.enemies[e];
+            if (en && inRange(x, z, en.x, en.z, 18)) {
+              en.hp -= 65;
+              if (en.hp <= 0) {
+                removeEntity(en.mesh);
+                state.enemies.splice(e, 1);
+                state.kills++;
+                state.score += 250;
+              }
+            }
+          }
+          for (let r = state.rivalBots.length - 1; r >= 0; r--) {
+            const rb = state.rivalBots[r];
+            if (rb && inRange(x, z, rb.x, rb.z, 18)) {
+              rb.hp -= 65;
+              if (rb.hp <= 0) {
+                removeEntity(rb.mesh);
+                state.rivalBots.splice(r, 1);
+                state.kills++;
+                state.score += 360;
+              }
+            }
+          }
+          if (state.boss.hp > 0 && inRange(x, z, state.boss.x, state.boss.z, 20)) {
+            state.boss.hp = Math.max(0, state.boss.hp - 120);
+          }
+          showToast(`${label} detonou! +${pts} pts`);
+        } else {
+          showToast(`${sourceLabel || 'Impacto'}: ${label} destruído! +${pts}`);
+        }
+
+        if (state.destructibles.length === 0 && state.destructTotal > 0) {
+          state.score += 900;
+          showToast('Zona de demolição limpa! +900 pts');
+        }
+        return true;
+      }
+
+      function fireTruckShot() {
+        if (!scene) return;
+        const t = state.truck;
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        mesh.position.set(t.x, 2.0, t.z);
+        addEntity(mesh);
+        state.shots.push({
+          x: t.x,
+          z: t.z,
+          vx: -Math.sin(t.angle) * 82,
+          vz: -Math.cos(t.angle) * 82,
+          life: 1.35,
+          mesh
+        });
+      }
+
+      function getChapter(stageNum) {
+        const idx = Math.max(0, Math.min(CAMPAIGN_CHAPTERS.length - 1, (Number(stageNum) || 1) - 1));
+        return CAMPAIGN_CHAPTERS[idx];
+      }
+
+      let storyBannerTimer = null;
+      function showStoryBanner(stageNum) {
+        if (state.missionsMode === 'nada') return;
+        const ch = getChapter(stageNum);
+        const box = document.getElementById('storyBanner');
+        const actEl = document.getElementById('storyBannerAct');
+        const titleEl = document.getElementById('storyBannerTitle');
+        const textEl = document.getElementById('storyBannerText');
+        if (!box || !actEl || !titleEl || !textEl) return;
+        actEl.textContent = `${ch.act} • Fase ${state.stage}/${MAX_STAGES}`;
+        titleEl.textContent = ch.title;
+        textEl.textContent = ch.text;
+        box.classList.remove('hidden');
+        clearTimeout(storyBannerTimer);
+        storyBannerTimer = setTimeout(() => box.classList.add('hidden'), 6500);
+      }
+
+      function buildStage(stageNum) {
+        state.stage = Math.max(1, Math.min(MAX_STAGES, Number(stageNum) || 1));
+        state.bag = 0;
+        clearGroupArray(state.trashItems);
+        clearGroupArray(state.kits);
+        clearGroupArray(state.traffic);
+        clearGroupArray(state.enemies);
+        clearGroupArray(state.interceptors);
+        clearGroupArray(state.destructibles);
+        clearGroupArray(state.shots);
+        clearGroupArray(state.snowballs);
+        clearGroupArray(state.enemyShots);
+        clearGroupArray(state.sparks);
+        clearGroupArray(state.bots);
+        clearGroupArray(state.rivalBots);
+        if (state.boss.mesh) {
+          removeEntity(state.boss.mesh);
+          state.boss.mesh = null;
+        }
+
+        const ch = CHARACTERS[state.charIndex] || CHARACTERS[0];
+        state.truck.maxHp = 100 + ch.hpBonus;
+        state.truck.maxShield = 50 + ch.shieldBonus;
+        state.truck.hp = state.truck.maxHp;
+        state.truck.shield = state.truck.maxShield;
+        state.truck.x = 0;
+        state.truck.z = 12;
+        state.truck.angle = 0;
+        state.truck.speed = 0;
+        buildTruckMesh();
+
+        spawnTrashBatch(12 + state.stage);
+        spawnDestructibleBatch(state.stage);
+        spawnKit(22, -10, 'hp');
+        spawnKit(-22, 14, 'shield');
+        spawnBotFleet(3 + Math.floor(state.stage / 6));
+        spawnEnemyBotFleet(2 + Math.min(4, Math.floor(state.stage / 3)));
+        const p = PRESETS[state.presetIndex] || PRESETS[0];
+        for (let i = 0; i < p.trafficCount; i++) {
+          const x = (Math.random() - 0.5) * 90;
+          const z = (Math.random() - 0.5) * 90;
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(2.9, 1.6, 5.4),
+            new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.25, metalness: 0.8 })
+          );
+          mesh.position.set(x, 0.95, z);
+          mesh.castShadow = true;
+          addEntity(mesh);
+          state.traffic.push({ x, z, angle: Math.random() * Math.PI * 2, speed: 12 + Math.random() * 8, mesh });
+        }
+
+        const enemyCount = 2 + Math.min(8, state.stage);
+        for (let i = 0; i < enemyCount; i++) {
+          const x = (i - enemyCount / 2) * 18;
+          const z = -28 - (i % 2) * 12;
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(3.3, 2.2, 6.0),
+            new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.28, metalness: 0.75 })
+          );
+          mesh.position.set(x, 1.25, z);
+          mesh.castShadow = true;
+          addEntity(mesh);
+          state.enemies.push({ x, z, hp: 55 + state.stage * 10, shootCd: 1.3 + i * 0.3, mesh });
+        }
+
+        const interceptorCount = 1 + Math.min(4, Math.floor(state.stage / 3));
+        for (let i = 0; i < interceptorCount; i++) {
+          const ang = (i / Math.max(1, interceptorCount)) * Math.PI * 2;
+          const x = Math.cos(ang) * 48;
+          const z = Math.sin(ang) * 48;
+          const mesh = new THREE.Mesh(
+            new THREE.ConeGeometry(1.7, 4.6, 6),
+            new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x7c2d12, metalness: 0.75, roughness: 0.25 })
+          );
+          mesh.rotation.x = Math.PI / 2;
+          mesh.position.set(x, 1.4, z);
+          addEntity(mesh);
+          state.interceptors.push({ x, z, hp: 42 + state.stage * 8, shootCd: 1.1 + i * 0.25, phase: i * 1.4, mesh });
+        }
+
+        state.boss.maxHp = Math.max(110, Math.round((150 + state.stage * 48 + state.ngPlus * 95) * 0.55));
+        state.boss.hp = state.boss.maxHp;
+        state.boss.x = 0;
+        state.boss.z = -52;
+        state.boss.shootCd = 1.5;
+        if (scene) {
+          const bMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(7.6, 5.0, 10.2),
+            new THREE.MeshStandardMaterial({ color: state.stage >= 11 ? 0xdc2626 : 0xb45309, metalness: 0.82, roughness: 0.24 })
+          );
+          bMesh.position.set(state.boss.x, 2.6, state.boss.z);
+          bMesh.castShadow = true;
+          state.boss.mesh = addEntity(bMesh);
+        }
+
+        saveGame();
+        showStoryBanner(state.stage);
+        syncHud();
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            state.stage = Math.max(1, Math.min(MAX_STAGES, Number(d.stage) || 1));
+            state.charIndex = Math.max(0, Math.min(CHARACTERS.length - 1, Number(d.charIndex) || 0));
+            state.score = Number(d.score) || 0;
+            state.hours = Number(d.hours) || 0;
+            state.ngPlus = Number(d.ngPlus) || 0;
+          }
+          const cupRaw = localStorage.getItem(CUP_KEY);
+          if (cupRaw) {
+            const arr = JSON.parse(cupRaw);
+            if (Array.isArray(arr)) state.cupScores = arr;
+          }
+        } catch (_) {}
+      }
+
+      function saveGame() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            stage: state.stage, charIndex: state.charIndex, score: state.score, hours: state.hours, ngPlus: state.ngPlus
+          }));
+        } catch (_) {}
+      }
+
+      function saveCup() {
+        try { localStorage.setItem(CUP_KEY, JSON.stringify(state.cupScores.slice(0, 12))); } catch (_) {}
+      }
+
+      function addCupEntry(entry) {
+        if (!entry || typeof entry.score !== 'number') return;
+        const cleanName = String(entry.name || 'Piloto').trim().slice(0, 16) || 'Piloto';
+        const origin = entry.origin || 'LOCAL';
+        const stageNum = Math.max(1, Math.min(MAX_STAGES, Number(entry.stage) || 1));
+        const key = `${cleanName.toLowerCase()}_${stageNum}_${origin}`;
+        const existingIdx = state.cupScores.findIndex(
+          (item) => `${String(item.name || '').toLowerCase()}_${item.stage}_${item.origin || 'LOCAL'}` === key
+        );
+        if (existingIdx >= 0) {
+          if (entry.score > state.cupScores[existingIdx].score) {
+            state.cupScores[existingIdx] = { ...entry, name: cleanName, stage: stageNum, origin };
+          }
+        } else {
+          state.cupScores.push({ ...entry, name: cleanName, stage: stageNum, origin });
+        }
+        state.cupScores.sort((a, b) => b.score - a.score);
+        state.cupScores = state.cupScores.slice(0, 12);
+        saveCup();
+        renderCup();
+      }
+
+      function getPilotName() {
+        const input = document.getElementById('cupPilotName');
+        const ch = CHARACTERS[state.charIndex] || CHARACTERS[0];
+        const typed = input && input.value ? input.value.trim() : '';
+        return (typed || ch.name || 'Piloto').slice(0, 16);
+      }
+
+      async function askGeminiCopilot(question) {
+        const out = document.getElementById('geminiOutput');
+        if (!out) return;
+        const chap = getChapter(state.stage);
+        const bossPct = state.boss.maxHp > 0 ? Math.max(0, Math.round((state.boss.hp / state.boss.maxHp) * 100)) : 0;
+        const userQuery = (question || 'Dê uma dica tática curta para esta fase.').trim();
+        const systemPrompt = 'Você é o copiloto tático de GTA 1 PS6 4DX — Lixo. Responda em português do Brasil, de forma direta, em até 3 frases curtas.';
+        const contextPrompt = `Fase ${state.stage}/${MAX_STAGES} (${chap.act} - ${chap.title}), HP ${Math.round(state.truck.hp)}/${state.truck.maxHp}, Escudo ${Math.round(state.truck.shield)}, Saco ${state.bag}/${state.bagMax}, Boss ${bossPct}%, Pontos ${state.score}, NG+${state.ngPlus}. Pergunta: ${userQuery}`;
+
+        out.textContent = 'Consultando Gemini...';
+
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        let delay = 1000;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const resp = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: contextPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+              })
+            });
+            if (resp.status === 429 || resp.status >= 500) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error('Resposta vazia');
+            out.textContent = text.trim();
+            return;
+          } catch (_) {
+            if (attempt < 2) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+            }
+          }
+        }
+
+        // Fallback local quando publicado sem chave injetada no ambiente
+        const fallback = bossPct > 0
+          ? `Na Fase ${state.stage} (${chap.title}), colete lixo até encher o saco e aperte [C] para causar dano pesado no Boss (${bossPct}%). Use [B] para retardar os disparos e mantenha o AUTO ligado para desviar.`
+          : `Setor limpo em ${chap.title}. Compacte o saco com [C] e avance para o próximo trecho da campanha.`;
+        out.textContent = fallback;
+      }
+
+      function renderCup() {
+        const list = document.getElementById('cupList');
+        const badge = document.getElementById('cupOnlineBadge');
+        if (badge) {
+          const onlineCount = 1 + Object.keys(state.peers).length;
+          badge.textContent = multiChannel ? `ONLINE (${onlineCount})` : 'LOCAL';
+        }
+        if (!list) return;
+        if (!state.cupScores.length) {
+          list.innerHTML = '<div class="text-slate-400">Nenhuma pontuação registrada ainda.</div>';
+          return;
+        }
+        list.innerHTML = state.cupScores.map((e, idx) => {
+          const tag = e.origin === 'ONLINE'
+            ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">ONLINE</span>'
+            : '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 text-[9px] font-bold">LOCAL</span>';
+          return `<div class="flex items-center justify-between rounded-xl bg-slate-900/80 border border-white/10 px-3 py-2">
+            <span class="font-bold text-white">#${idx + 1} ${e.name || 'Piloto'} <span class="text-sky-300">F${e.stage || 1}</span>${tag}</span>
+            <span class="font-mono-tech font-extrabold text-amber-300">${e.score} pts</span>
+          </div>`;
+        }).join('');
+      }
+
+      function initMultiplayer() {
+        try {
+          if (typeof BroadcastChannel === 'undefined') return;
+          multiChannel = new BroadcastChannel('gta_lixo_ps6_mp');
+          multiChannel.onmessage = (ev) => {
+            const d = ev && ev.data;
+            if (!d || !d.id || d.id === clientId) return;
+            if (d.type === 'bye') { removePeer(d.id); return; }
+            if (d.type === 'cup' && d.entry) {
+              addCupEntry({ ...d.entry, origin: 'ONLINE' });
+              return;
+            }
+            if (d.type === 'cup_sync' && Array.isArray(d.entries)) {
+              d.entries.forEach((item) => addCupEntry({ ...item, origin: 'ONLINE' }));
+              return;
+            }
+            upsertPeer(d);
+          };
+          multiChannel.postMessage({ type: 'hello', id: clientId, x: state.truck.x, z: state.truck.z, angle: state.truck.angle, charIndex: state.charIndex });
+          broadcastCupSync(true);
+        } catch (_) {}
+      }
+
+      function upsertPeer(data) {
+        const id = data.id;
+        let peer = state.peers[id];
+        if (!peer && scene) {
+          const ch = CHARACTERS[Number(data.charIndex) % CHARACTERS.length] || CHARACTERS[5];
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 2.2, 6.4),
+            new THREE.MeshStandardMaterial({ color: ch.color, roughness: 0.25, metalness: 0.8 })
+          );
+          body.position.y = 1.25;
+          g.add(body);
+          peer = { id, x: data.x || 0, z: data.z || 0, angle: data.angle || 0, lastSeen: performance.now(), mesh: addEntity(g) };
+          state.peers[id] = peer;
+        }
+        if (peer) {
+          peer.x = Number(data.x) || 0;
+          peer.z = Number(data.z) || 0;
+          peer.angle = Number(data.angle) || 0;
+          peer.lastSeen = performance.now();
+          if (peer.mesh) { peer.mesh.position.set(peer.x, 0, peer.z); peer.mesh.rotation.y = peer.angle; }
+        }
+      }
+
+      function removePeer(id) {
+        const peer = state.peers[id];
+        if (!peer) return;
+        removeEntity(peer.mesh);
+        delete state.peers[id];
+      }
+
+      function prunePeers(now) {
+        Object.keys(state.peers).forEach((id) => {
+          if (now - state.peers[id].lastSeen > 5500) removePeer(id);
+        });
+      }
+
+      function triggerEnding(reasonText) {
+        state.pausedByModal = true;
+        state.running = false;
+        const entry = { name: getPilotName(), stage: state.stage, score: state.score, origin: 'ONLINE' };
+        addCupEntry(entry);
+        if (multiChannel) {
+          try { multiChannel.postMessage({ type: 'cup', id: clientId, entry }); } catch (_) {}
+        }
+        const sub = document.getElementById('endingSubtitle');
+        if (sub) sub.textContent = reasonText || 'Você limpou as 15 fases e derrubou o Boss final.';
+        const ep = document.getElementById('endingEpilogue');
+        if (ep) {
+          const pilot = getPilotName();
+          const cycleNote = state.ngPlus > 0 ? ` No ciclo NG+${state.ngPlus}, as docas já pedem um novo turno.` : ' Os sinos da torre voltam a tocar sobre um asfalto limpo.';
+          ep.textContent = `${pilot} fechou os quatro atos da campanha, desmantelou o Sindicato e devolveu o depósito à população.${cycleNote}`;
+        }
+        document.getElementById('endScore').textContent = String(state.score);
+        document.getElementById('endKills').textContent = String(state.kills);
+        document.getElementById('endCycle').textContent = `NG+${state.ngPlus}`;
+        const modal = document.getElementById('endingModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEndingModal() {
+        const modal = document.getElementById('endingModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function advanceAfterBoss() {
+        saveGame();
+        if (state.stage < MAX_STAGES) buildStage(state.stage + 1);
+        else {
+          state.score += 3500;
+          saveGame();
+          triggerEnding('Campanha 15/15 concluída! Sua pontuação foi salva no ranking.');
+        }
+      }
+
+      function fireSnowball() {
+        if (!scene || state.snowCd > 0) return;
+        state.snowCd = 0.35;
+        const t = state.truck;
+        const mesh = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.45, 2),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.1 })
+        );
+        mesh.position.set(t.x, 2.3, t.z);
+        addEntity(mesh);
+        state.snowballs.push({
+          x: t.x, z: t.z,
+          vx: -Math.sin(t.angle) * 58, vz: -Math.cos(t.angle) * 58,
+          radius: 1.45, life: 1.8, mesh
+        });
+        showToast('Bola de neve lançada!');
+      }
+
+      function compactTrashBag() {
+        if (state.bag <= 0) { showToast('Saco vazio! Colete lixo primeiro.'); return; }
+        const bonus = state.bag * 220;
+        state.score += bonus;
+        state.truck.shield = Math.min(state.truck.maxShield, state.truck.shield + state.bag * 6);
+        if (state.boss.hp > 0) {
+          const bossDmg = state.bag * 85;
+          state.boss.hp = Math.max(0, state.boss.hp - bossDmg);
+          spawnSparks(state.boss.x, state.boss.z, 0xfbbf24, 14);
+          showToast(`Compactado ${state.bag} sacos! -${bossDmg} HP no Boss`);
+          if (state.boss.hp <= 0) {
+            if (state.boss.mesh) { removeEntity(state.boss.mesh); state.boss.mesh = null; }
+            state.score += 1800;
+            advanceAfterBoss();
+          }
+        } else {
+          showToast(`Compactado ${state.bag} sacos! +${bonus} pts`);
+        }
+        state.bag = 0;
+        syncHud();
+      }
+
+      function unstuckTruck() {
+        const t = state.truck;
+        t.speed = 0;
+        t.angle = 0;
+        t.x = Math.max(-WORLD_HALF + 16, Math.min(WORLD_HALF - 16, t.x));
+        t.z = Math.max(-WORLD_HALF + 16, Math.min(WORLD_HALF - 16, t.z));
+        if (inRange(t.x, t.z, state.depot.x, state.depot.z, 12)) {
+          t.x = 0;
+          t.z = 12;
+        }
+        t.hp = Math.max(t.hp, t.maxHp * 0.65);
+        t.shield = Math.max(t.shield, t.maxShield * 0.6);
+        buildTruckMesh();
+        showToast('Caminhão consertado e reposicionado!');
+      }
+
+      function applyTruckDamage(dmg) {
+        const t = state.truck;
+        if (t.shield > 0) {
+          const absorbed = Math.min(t.shield, dmg);
+          t.shield -= absorbed;
+          dmg -= absorbed;
+        }
+        t.hp = Math.max(0, t.hp - dmg);
+        if (t.hp <= 0) {
+          t.hp = t.maxHp; t.shield = t.maxShield; state.bag = 0;
+          showToast('Caminhão reparado no depósito!');
+        }
+      }
+
+      function spawnEnemyShot(x, z, angle, speed, colorHex) {
+        if (!scene) return;
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65, 8, 8),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        mesh.position.set(x, 1.8, z);
+        addEntity(mesh);
+        state.enemyShots.push({
+          x,
+          z,
+          vx: Math.sin(angle) * speed,
+          vz: Math.cos(angle) * speed,
+          life: 2.6,
+          mesh
+        });
+      }
+
+      function spawnBotFleet(count) {
+        if (!scene) return;
+        clearGroupArray(state.bots);
+        const palette = [0x8b5cf6, 0x06b6d4, 0x10b981, 0xf97316];
+        for (let i = 0; i < count; i++) {
+          const x = (i - 1) * 16;
+          const z = 24 + (i % 2) * 8;
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 2.1, 5.8),
+            new THREE.MeshStandardMaterial({ color: palette[i % palette.length], roughness: 0.3, metalness: 0.72 })
+          );
+          body.position.y = 1.25;
+          body.castShadow = true;
+          g.add(body);
+          const beacon = new THREE.Mesh(
+            new THREE.SphereGeometry(0.6, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xc4b5fd })
+          );
+          beacon.position.set(0, 2.8, 0);
+          g.add(beacon);
+          g.position.set(x, 0, z);
+          addEntity(g);
+          state.bots.push({
+            id: 'bot_' + i,
+            x, z,
+            angle: 0,
+            speed: 0,
+            shootCd: 0.9 + i * 0.35,
+            bag: 0,
+            mesh: g
+          });
+        }
+      }
+
+      // Gera esquadrão de bots rivais com estados táticos e HP escalado por fase
+      function spawnEnemyBotFleet(count) {
+        if (!scene) return;
+        clearGroupArray(state.rivalBots);
+        const total = Math.max(0, Number(count) || 0);
+        for (let i = 0; i < total; i++) {
+          const ang = (i / Math.max(1, total)) * Math.PI * 2;
+          const x = Math.cos(ang) * 42;
+          const z = -34 + Math.sin(ang) * 18;
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 2.2, 6.2),
+            new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.28, metalness: 0.78 })
+          );
+          body.position.y = 1.3;
+          body.castShadow = true;
+          g.add(body);
+          const fin = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.5, 1.2),
+            new THREE.MeshBasicMaterial({ color: 0xfb7185 })
+          );
+          fin.position.set(0, 2.55, 2.2);
+          g.add(fin);
+          g.position.set(x, 0, z);
+          addEntity(g);
+          state.rivalBots.push({
+            id: 'rival_' + i,
+            x, z,
+            angle: 0,
+            hp: 90 + state.stage * 18 + state.ngPlus * 35,
+            shootCd: 1.1 + i * 0.35,
+            state: i % 2 === 0 ? 'chase' : 'flank',
+            mesh: g
+          });
+        }
+      }
+
+      // Atualiza IA dos bots aliados (coleta de lixo, apoio de fogo e contenção de borda)
+      function updateBotAi(dt) {
+        if (!state.botAiEnabled || !Array.isArray(state.bots)) return;
+        const t = state.truck;
+
+        for (let i = 0; i < state.bots.length; i++) {
+          const b = state.bots[i];
+          if (!b || !b.mesh) continue;
+
+          let targetX = t.x + Math.cos(i * 2.1 + performance.now() * 0.0005) * 18;
+          let targetZ = t.z + Math.sin(i * 2.1 + performance.now() * 0.0005) * 18;
+
+          if (b.bag >= 6) {
+            targetX = state.depot.x;
+            targetZ = state.depot.z;
+          } else if (state.trashItems.length > 0) {
+            const tr = state.trashItems[i % state.trashItems.length];
+            if (tr) {
+              targetX = tr.x;
+              targetZ = tr.z;
+            }
+          }
+
+          const dx = targetX - b.x;
+          const dz = targetZ - b.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          const desiredAngle = Math.atan2(-dx, -dz);
+          let diff = desiredAngle - b.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          b.angle += Math.max(-2.6 * dt, Math.min(2.6 * dt, diff));
+
+          const spd = dist > 5 ? 24 : 8;
+          b.x = Math.max(-WORLD_HALF + 6, Math.min(WORLD_HALF - 6, b.x - Math.sin(b.angle) * spd * dt));
+          b.z = Math.max(-WORLD_HALF + 6, Math.min(WORLD_HALF - 6, b.z - Math.cos(b.angle) * spd * dt));
+          b.mesh.position.set(b.x, 0, b.z);
+          b.mesh.rotation.y = b.angle;
+
+          if (inRange(b.x, b.z, state.depot.x, state.depot.z, 10) && b.bag > 0) {
+            state.score += b.bag * 90;
+            b.bag = 0;
+          }
+
+          for (let j = state.trashItems.length - 1; j >= 0; j--) {
+            const tr = state.trashItems[j];
+            if (inRange(b.x, b.z, tr.x, tr.z, 5.2)) {
+              removeEntity(tr.mesh);
+              state.trashItems.splice(j, 1);
+              b.bag += tr.type ? tr.type.bag : 1;
+              state.score += 65;
+              break;
+            }
+          }
+
+          b.shootCd -= dt;
+          if (b.shootCd <= 0) {
+            let aimTarget = null;
+            if (state.boss.hp > 0 && inRange(b.x, b.z, state.boss.x, state.boss.z, 72)) {
+              aimTarget = state.boss;
+            } else if (state.rivalBots.length > 0) {
+              aimTarget = state.rivalBots[0];
+            }
+            if (aimTarget && scene) {
+              const adx = aimTarget.x - b.x;
+              const adz = aimTarget.z - b.z;
+              const adist = Math.hypot(adx, adz) || 1;
+              const shotMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.45, 6, 6),
+                new THREE.MeshBasicMaterial({ color: 0xa78bfa })
+              );
+              shotMesh.position.set(b.x, 1.9, b.z);
+              addEntity(shotMesh);
+              state.shots.push({
+                x: b.x,
+                z: b.z,
+                vx: (adx / adist) * 70,
+                vz: (adz / adist) * 70,
+                life: 1.1,
+                mesh: shotMesh
+              });
+              b.shootCd = 1.15;
+            }
+          }
+        }
+      }
+
+      // Atualiza IA dos bots rivais (flanqueio, separação e mira preditiva)
+      function updateEnemyBotAi(dt) {
+        if (!state.enemyBotAiEnabled || !Array.isArray(state.rivalBots)) return;
+        const t = state.truck;
+
+        for (let i = 0; i < state.rivalBots.length; i++) {
+          const rb = state.rivalBots[i];
+          if (!rb || !rb.mesh) continue;
+
+          const toTruckX = t.x - rb.x;
+          const toTruckZ = t.z - rb.z;
+          const dist = Math.hypot(toTruckX, toTruckZ) || 1;
+
+          if (rb.hp < 35) rb.state = 'retreat';
+          else if (dist < 28) rb.state = 'flank';
+          else rb.state = 'chase';
+
+          let aimX = t.x;
+          let aimZ = t.z;
+          if (rb.state === 'flank') {
+            const side = i % 2 === 0 ? 1 : -1;
+            aimX = t.x + (-toTruckZ / dist) * 22 * side;
+            aimZ = t.z + (toTruckX / dist) * 22 * side;
+          } else if (rb.state === 'retreat') {
+            aimX = rb.x - (toTruckX / dist) * 30;
+            aimZ = rb.z - (toTruckZ / dist) * 30;
+          }
+
+          let sepX = 0;
+          let sepZ = 0;
+          for (let j = 0; j < state.rivalBots.length; j++) {
+            if (i === j) continue;
+            const other = state.rivalBots[j];
+            const dx = rb.x - other.x;
+            const dz = rb.z - other.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.01 && d < 12) {
+              sepX += (dx / d) * (12 - d) * 1.5;
+              sepZ += (dz / d) * (12 - d) * 1.5;
+            }
+          }
+
+          const desiredAngle = Math.atan2(-(aimX - rb.x + sepX), -(aimZ - rb.z + sepZ));
+          let diff = desiredAngle - rb.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          rb.angle += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
+
+          const spd = rb.state === 'retreat' ? 23 : 19;
+          rb.x = Math.max(-WORLD_HALF + 6, Math.min(WORLD_HALF - 6, rb.x - Math.sin(rb.angle) * spd * dt));
+          rb.z = Math.max(-WORLD_HALF + 6, Math.min(WORLD_HALF - 6, rb.z - Math.cos(rb.angle) * spd * dt));
+          rb.mesh.position.set(rb.x, 0, rb.z);
+          rb.mesh.rotation.y = rb.angle;
+
+          rb.shootCd -= dt;
+          if (rb.shootCd <= 0 && dist < 85) {
+            const leadX = t.x - Math.sin(t.angle) * t.speed * 0.25;
+            const leadZ = t.z - Math.cos(t.angle) * t.speed * 0.25;
+            spawnEnemyShot(rb.x, rb.z, Math.atan2(leadX - rb.x, leadZ - rb.z), 33, 0xf43f5e);
+            rb.shootCd = 1.65 + (i % 2) * 0.35;
+          }
+        }
+      }
+
+      function tick(dt) {
+        if (!state.running || state.pausedByModal) return;
+
+        state.hours += dt / 3600;
+        if (state.fireCd > 0) state.fireCd = Math.max(0, state.fireCd - dt);
+        if (state.snowCd > 0) state.snowCd = Math.max(0, state.snowCd - dt);
+
+        if (!state.truck) {
+          state.truck = { x: 0, z: 12, angle: 0, speed: 0, hp: 100, maxHp: 100, shield: 50, maxShield: 50, mesh: null, wheels: [] };
+        }
+        const t = state.truck;
+        const ch = CHARACTERS[state.charIndex] || CHARACTERS[0];
+        const speedMult = ch.speedMult || 1.0;
+
+        let steer = (state.input.left ? 1 : 0) - (state.input.right ? 1 : 0);
+        let throttle = (state.input.up ? 1 : 0) - (state.input.down ? 1 : 0);
+        const manualDriving = steer !== 0 || throttle !== 0;
+
+        if (manualDriving && state.autoPilot) { state.autoPilot = false; state.autoMode = 'MANUAL'; syncHud(); }
+
+        if (state.autoPilot) {
+          state.autoStuckTimer += dt;
+          if (state.autoStuckTimer > 1.2) {
+            const moved = Math.hypot(t.x - state.autoLastX, t.z - state.autoLastZ);
+            state.autoLastX = t.x; state.autoLastZ = t.z; state.autoStuckTimer = 0;
+            if (moved < 4.0) { t.speed = -22; t.angle += (Math.random() < 0.5 ? -1 : 1) * 1.15; }
+          }
+
+          // 1. Prioridade máxima: reparar no depósito ou buscar kit quando HP/escudo estiverem críticos
+          const hpRatio = t.hp / Math.max(1, t.maxHp);
+          const shieldRatio = t.shield / Math.max(1, t.maxShield);
+          let target = null;
+          let bestDist = Infinity;
+          let aiMode = 'COLETA';
+
+          if (hpRatio < 0.45 || (hpRatio + shieldRatio) < 0.85) {
+            let bestKit = null;
+            let bestKitDist = Infinity;
+            for (const k of state.kits) {
+              const d = Math.hypot(k.x - t.x, k.z - t.z);
+              if (d < bestKitDist) { bestKitDist = d; bestKit = k; }
+            }
+            const depotDist = Math.hypot(state.depot.x - t.x, state.depot.z - t.z);
+            if (bestKit && bestKitDist < depotDist + 14) {
+              target = { x: bestKit.x, z: bestKit.z };
+              bestDist = bestKitDist;
+              aiMode = 'KIT';
+            } else {
+              target = { x: state.depot.x, z: state.depot.z };
+              bestDist = depotDist;
+              aiMode = 'DEPÓSITO';
+            }
+          }
+
+          // 2. Se o saco estiver cheio, ir compactar ou rumar ao depósito
+          if (!target && state.bag >= state.bagMax - 1) {
+            compactTrashBag();
+            target = { x: state.depot.x, z: state.depot.z };
+            bestDist = Math.hypot(target.x - t.x, target.z - t.z);
+            aiMode = 'COMPACTAR';
+          }
+
+          // 3. Combate tático contra Boss ou bots rivais próximos
+          if (!target && state.boss.hp > 0) {
+            const bossDist = Math.hypot(state.boss.x - t.x, state.boss.z - t.z);
+            if (bossDist < 72 && hpRatio > 0.38) {
+              // Mantém distância orbital para evitar colisão frontal
+              const orbitAng = Math.atan2(t.z - state.boss.z, t.x - state.boss.x) + 0.42;
+              target = {
+                x: state.boss.x + Math.cos(orbitAng) * 24,
+                z: state.boss.z + Math.sin(orbitAng) * 24
+              };
+              bestDist = Math.hypot(target.x - t.x, target.z - t.z);
+              aiMode = 'CAÇA BOSS';
+            }
+          }
+
+          if (!target && state.rivalBots.length > 0 && hpRatio > 0.45) {
+            let nearestRival = null;
+            let nearestRivalDist = 54;
+            for (const rb of state.rivalBots) {
+              const d = Math.hypot(rb.x - t.x, rb.z - t.z);
+              if (d < nearestRivalDist) { nearestRivalDist = d; nearestRival = rb; }
+            }
+            if (nearestRival) {
+              target = { x: nearestRival.x, z: nearestRival.z };
+              bestDist = nearestRivalDist;
+              aiMode = 'DUELO';
+            }
+          }
+
+          // 4. Coleta otimizada de lixo ponderando valor e distância
+          if (!target && state.trashItems.length > 0) {
+            let bestScore = -Infinity;
+            for (const tr of state.trashItems) {
+              const d = Math.hypot(tr.x - t.x, tr.z - t.z) + 1;
+              const val = (tr.type ? tr.type.pts : 120) / d;
+              if (val > bestScore) { bestScore = val; target = tr; bestDist = d; }
+            }
+            aiMode = 'COLETA';
+          }
+
+          // 5. Contenção de borda da pista
+          if (Math.abs(t.x) > WORLD_HALF - 16 || Math.abs(t.z) > WORLD_HALF - 16) {
+            target = { x: 0, z: 0 };
+            bestDist = Math.hypot(t.x, t.z);
+            aiMode = 'PISTA';
+          }
+
+          // 6. Campos de repulsão (desvio de tráfego, rivais e tiros inimigos)
+          let avoidX = 0;
+          let avoidZ = 0;
+          for (const trf of state.traffic) {
+            const dx = t.x - trf.x;
+            const dz = t.z - trf.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.01 && d < 11) {
+              const w = (11 - d) / 11;
+              avoidX += (dx / d) * w * 26;
+              avoidZ += (dz / d) * w * 26;
+            }
+          }
+          for (const es of state.enemyShots) {
+            if (!es) continue;
+            const dx = t.x - es.x;
+            const dz = t.z - es.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.01 && d < 14) {
+              const perpX = -es.vz;
+              const perpZ = es.vx;
+              const pLen = Math.hypot(perpX, perpZ) || 1;
+              avoidX += (perpX / pLen) * 28 + (dx / d) * 14;
+              avoidZ += (perpZ / pLen) * 28 + (dz / d) * 14;
+              aiMode = 'DESVIO';
+            }
+          }
+
+          if (target && bestDist > 5.5) {
+            const aimX = target.x + avoidX;
+            const aimZ = target.z + avoidZ;
+            const desired = Math.atan2(-(aimX - t.x), -(aimZ - t.z));
+            let diff = desired - t.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            steer = Math.abs(diff) > 0.1 ? Math.max(-0.95, Math.min(0.95, diff * 1.85)) : 0;
+            throttle = Math.abs(diff) > 1.25 ? 0.3 : (aiMode === 'DESVIO' ? 1.0 : 0.86);
+          } else { steer = 0.25; throttle = 0.35; }
+
+          state.autoMode = aiMode;
+          if (state.bag >= state.bagMax || (state.boss.hp > 0 && state.bag >= 4)) compactTrashBag();
+          const bossDistNow = state.boss.hp > 0 ? Math.hypot(state.boss.x - t.x, state.boss.z - t.z) : Infinity;
+          if ((bossDistNow < 64 || state.rivalBots.length > 0) && state.snowCd <= 0) fireSnowball();
+          state.autoFire = true;
+        } else {
+          state.autoMode = 'MANUAL';
+        }
+
+        if (throttle !== 0) {
+          t.speed += throttle * 74 * speedMult * dt;
+          if (throttle > 0 && t.speed < 4) t.speed = 4;
+          if (throttle < 0 && t.speed > -4) t.speed = -4;
+        } else {
+          t.speed *= Math.pow(0.08, dt);
+          if (Math.abs(t.speed) < 0.4) t.speed = 0;
+        }
+        t.speed = Math.max(-26 * speedMult, Math.min(64 * speedMult, t.speed));
+
+        const steerDir = t.speed < -0.5 ? -1 : 1;
+        const steerFactor = steer !== 0 ? Math.max(0.35, Math.min(1, Math.abs(t.speed) / 10)) : 0;
+        t.angle += steer * 2.1 * dt * steerFactor * steerDir;
+        while (t.angle > Math.PI) t.angle -= Math.PI * 2;
+        while (t.angle < -Math.PI) t.angle += Math.PI * 2;
+
+        t.x = Math.max(-WORLD_HALF + 4, Math.min(WORLD_HALF - 4, t.x - Math.sin(t.angle) * t.speed * dt));
+        t.z = Math.max(-WORLD_HALF + 4, Math.min(WORLD_HALF - 4, t.z - Math.cos(t.angle) * t.speed * dt));
+
+        // Atropelamento e demolição direta de estruturas/objetos na pista
+        if (Math.abs(t.speed) > 9) {
+          for (let i = state.destructibles.length - 1; i >= 0; i--) {
+            const obj = state.destructibles[i];
+            if (!obj) continue;
+            if (inRange(t.x, t.z, obj.x, obj.z, obj.radius + 2.4)) {
+              const impactDmg = Math.abs(t.speed) * 1.45;
+              const destroyed = damageDestructible(i, impactDmg, 'Demolição');
+              if (!destroyed) {
+                t.speed *= 0.68;
+                applyTruckDamage(obj.explosive ? 12 : 3);
+              }
+            }
+          }
+        }
+
+        if (t.mesh) { t.mesh.position.set(t.x, 0, t.z); t.mesh.rotation.y = t.angle; }
+        if (t.wheels && t.wheels.length) {
+          t.wheels.forEach((w) => { w.rotation.x -= t.speed * dt * 0.45; });
+        }
+
+        if ((state.input.fire || state.autoFire) && state.fireCd <= 0) {
+          fireTruckShot();
+          state.fireCd = 0.2;
+        }
+
+        for (let i = state.trashItems.length - 1; i >= 0; i--) {
+          const tr = state.trashItems[i];
+          if (!tr || !tr.mesh || !tr.type) { state.trashItems.splice(i, 1); continue; }
+          tr.mesh.rotation.y += 1.6 * dt;
+          const dist = Math.hypot(t.x - tr.x, t.z - tr.z);
+          if (dist < 12) { tr.x += (t.x - tr.x) * 6 * dt; tr.z += (t.z - tr.z) * 6 * dt; tr.mesh.position.set(tr.x, 1.15, tr.z); }
+          if (dist < 5.2) {
+            removeEntity(tr.mesh); state.trashItems.splice(i, 1);
+            state.bag = Math.min(state.bagMax, state.bag + tr.type.bag);
+            state.familyCombo++;
+            state.score += tr.type.pts + Math.min(120, state.familyCombo * 12);
+          }
+        }
+        if (state.trashItems.length < 4) spawnTrashBatch(8);
+
+        if (inRange(t.x, t.z, state.depot.x, state.depot.z, 9.5)) {
+          t.hp = Math.min(t.maxHp, t.hp + 25 * dt);
+          t.shield = Math.min(t.maxShield, t.shield + 20 * dt);
+        }
+
+        state.kitRespawnTimer -= dt;
+        if (state.kitRespawnTimer <= 0 && state.kits.length < 2) {
+          spawnKit((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 90, Math.random() < 0.5 ? 'hp' : 'shield');
+          state.kitRespawnTimer = 10;
+        }
+        for (let i = state.kits.length - 1; i >= 0; i--) {
+          const k = state.kits[i];
+          k.mesh.rotation.y += 2.2 * dt;
+          if (inRange(t.x, t.z, k.x, k.z, 4.8)) {
+            if (k.kind === 'hp') t.hp = Math.min(t.maxHp, t.hp + 35);
+            else t.shield = Math.min(t.maxShield, t.shield + 35);
+            removeEntity(k.mesh); state.kits.splice(i, 1);
+          }
+        }
+
+        for (const trf of state.traffic) {
+          if (!trf || !trf.mesh) continue;
+          trf.x += Math.sin(trf.angle) * trf.speed * dt;
+          trf.z += Math.cos(trf.angle) * trf.speed * dt;
+          if (Math.abs(trf.x) > WORLD_HALF - 8 || Math.abs(trf.z) > WORLD_HALF - 8) trf.angle += Math.PI * 0.6;
+          trf.mesh.position.set(trf.x, 0.95, trf.z); trf.mesh.rotation.y = trf.angle;
+        }
+
+        for (const en of state.enemies) {
+          if (!en || !en.mesh) continue;
+          const dx = t.x - en.x, dz = t.z - en.z, dist = Math.hypot(dx, dz) || 1;
+          if (dist > 16) { en.x += (dx / dist) * 14 * dt; en.z += (dz / dist) * 14 * dt; }
+          en.mesh.position.set(en.x, 1.25, en.z);
+          en.shootCd -= dt;
+          if (en.shootCd <= 0 && dist < 85) { spawnEnemyShot(en.x, en.z, Math.atan2(dx, dz), 28, 0xfb7185); en.shootCd = 2.0; }
+        }
+        for (const ic of state.interceptors) {
+          if (!ic || !ic.mesh) continue;
+          ic.phase += 2.3 * dt;
+          const orbitX = t.x + Math.cos(ic.phase) * 26;
+          const orbitZ = t.z + Math.sin(ic.phase) * 26;
+          const dx = orbitX - ic.x;
+          const dz = orbitZ - ic.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          ic.x = Math.max(-WORLD_HALF + 6, Math.min(WORLD_HALF - 6, ic.x + (dx / dist) * 23 * dt));
+          ic.z = Math.max(-WORLD_HALF + 6, Math.min(WORLD_HALF - 6, ic.z + (dz / dist) * 23 * dt));
+          ic.mesh.position.set(ic.x, 1.4, ic.z);
+          ic.mesh.rotation.y = Math.atan2(t.x - ic.x, t.z - ic.z);
+          ic.shootCd -= dt;
+          if (ic.shootCd <= 0 && Math.hypot(t.x - ic.x, t.z - ic.z) < 88) {
+            const aim = Math.atan2(t.x - ic.x, t.z - ic.z);
+            spawnEnemyShot(ic.x, ic.z, aim - 0.12, 34, 0xfb923c);
+            spawnEnemyShot(ic.x, ic.z, aim + 0.12, 34, 0xfb923c);
+            ic.shootCd = 1.85;
+          }
+        }
+        updateBotAi(dt);
+        updateEnemyBotAi(dt);
+
+        if (state.boss.hp > 0 && state.boss.mesh) {
+          const b = state.boss, dx = t.x - b.x, dz = t.z - b.z, dist = Math.hypot(dx, dz) || 1;
+          b.x += (dx / dist) * 10 * dt; b.z += (dz / dist) * 10 * dt;
+          b.mesh.position.set(b.x, 2.6, b.z);
+          b.shootCd -= dt;
+          if (b.shootCd <= 0) {
+            const baseAng = Math.atan2(dx, dz);
+            [-0.28, 0, 0.28].forEach((off) => spawnEnemyShot(b.x, b.z, baseAng + off, 32, 0xfbbf24));
+            b.shootCd = 1.8;
+          }
+        }
+
+        for (let i = state.shots.length - 1; i >= 0; i--) {
+          const s = state.shots[i];
+          if (!s || !s.mesh) { state.shots.splice(i, 1); continue; }
+          s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt;
+          s.mesh.position.set(s.x, 1.9, s.z);
+          let hit = false;
+          for (let j = state.enemies.length - 1; j >= 0; j--) {
+            const en = state.enemies[j];
+            if (!en || !en.mesh) continue;
+            if (inRange(s.x, s.z, en.x, en.z, 4.2)) {
+              en.hp -= 28; hit = true; spawnSparks(en.x, en.z, 0xfb7185, 6);
+              if (en.hp <= 0) { removeEntity(en.mesh); state.enemies.splice(j, 1); state.kills++; state.score += 250; }
+              break;
+            }
+          }
+          if (!hit) {
+            for (let j = state.interceptors.length - 1; j >= 0; j--) {
+              const ic = state.interceptors[j];
+              if (!ic || !ic.mesh) continue;
+              if (inRange(s.x, s.z, ic.x, ic.z, 3.8)) {
+                ic.hp -= 28; hit = true; spawnSparks(ic.x, ic.z, 0xfb923c, 7);
+                if (ic.hp <= 0) {
+                  removeEntity(ic.mesh); state.interceptors.splice(j, 1);
+                  state.kills++; state.score += 320; showToast('Batedor abatido! +320 pts');
+                }
+                break;
+              }
+            }
+          }
+          if (!hit) {
+            for (let j = state.rivalBots.length - 1; j >= 0; j--) {
+              const rb = state.rivalBots[j];
+              if (!rb || !rb.mesh) continue;
+              if (inRange(s.x, s.z, rb.x, rb.z, 4.6)) {
+                rb.hp -= 28; hit = true; spawnSparks(rb.x, rb.z, 0xf43f5e, 7);
+                if (rb.hp <= 0) {
+                  removeEntity(rb.mesh); state.rivalBots.splice(j, 1);
+                  state.kills++; state.score += 360; showToast('Bot rival abatido! +360 pts');
+                }
+                break;
+              }
+            }
+          }
+          if (!hit && state.boss.hp > 0 && inRange(s.x, s.z, state.boss.x, state.boss.z, 7.6)) {
+            state.boss.hp -= 68; state.score += 95; hit = true; spawnSparks(s.x, s.z, 0xfbbf24, 7);
+            if (state.boss.hp <= 0) {
+              removeEntity(state.boss.mesh); state.boss.mesh = null;
+              state.score += 1800; showToast('Boss derrotado!'); advanceAfterBoss();
+            }
+          }
+          if (!hit) {
+            for (let j = state.destructibles.length - 1; j >= 0; j--) {
+              const obj = state.destructibles[j];
+              if (obj && inRange(s.x, s.z, obj.x, obj.z, obj.radius + 0.8)) {
+                damageDestructible(j, 30, 'Tiro');
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit || s.life <= 0) { removeEntity(s.mesh); state.shots.splice(i, 1); }
+        }
+
+        for (let i = state.snowballs.length - 1; i >= 0; i--) {
+          const sb = state.snowballs[i];
+          if (!sb || !sb.mesh) { state.snowballs.splice(i, 1); continue; }
+          sb.x += sb.vx * dt; sb.z += sb.vz * dt;
+          sb.radius = Math.min(3.4, sb.radius + 1.2 * dt); sb.life -= dt;
+          sb.mesh.scale.setScalar(sb.radius / 1.45);
+          sb.mesh.rotation.x += 8 * dt; sb.mesh.rotation.y += 6 * dt;
+          sb.mesh.position.set(sb.x, 2.1, sb.z);
+          let hit = false;
+          for (let j = state.enemies.length - 1; j >= 0; j--) {
+            const en = state.enemies[j];
+            if (!en || !en.mesh) continue;
+            if (inRange(sb.x, sb.z, en.x, en.z, sb.radius + 2.6)) {
+              en.hp -= 32; en.shootCd = Math.max(en.shootCd, 2.5); hit = true;
+              if (en.hp <= 0) { removeEntity(en.mesh); state.enemies.splice(j, 1); state.kills++; state.score += 240; }
+              break;
+            }
+          }
+          if (!hit && state.boss.hp > 0 && inRange(sb.x, sb.z, state.boss.x, state.boss.z, sb.radius + 5.0)) {
+            state.boss.hp -= 55; state.boss.shootCd = Math.max(state.boss.shootCd, 2.4); state.score += 95; hit = true;
+            if (state.boss.hp <= 0) {
+              removeEntity(state.boss.mesh); state.boss.mesh = null;
+              state.score += 1500; showToast('Boss congelado e derrotado!'); advanceAfterBoss();
+            }
+          }
+          if (!hit) {
+            for (let j = state.destructibles.length - 1; j >= 0; j--) {
+              const obj = state.destructibles[j];
+              if (obj && inRange(sb.x, sb.z, obj.x, obj.z, sb.radius + obj.radius * 0.65)) {
+                damageDestructible(j, 42, 'Neve');
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit || sb.life <= 0) { removeEntity(sb.mesh); state.snowballs.splice(i, 1); }
+        }
+
+        for (let i = state.enemyShots.length - 1; i >= 0; i--) {
+          const es = state.enemyShots[i];
+          if (!es || !es.mesh) { state.enemyShots.splice(i, 1); continue; }
+          es.x += es.vx * dt; es.z += es.vz * dt; es.life -= dt;
+          es.mesh.position.set(es.x, 1.8, es.z);
+          if (inRange(es.x, es.z, t.x, t.z, 4.2)) {
+            applyTruckDamage(9); spawnSparks(t.x, t.z, 0xf43f5e, 6);
+            removeEntity(es.mesh); state.enemyShots.splice(i, 1); continue;
+          }
+          if (es.life <= 0) { removeEntity(es.mesh); state.enemyShots.splice(i, 1); }
+        }
+
+        for (let i = state.sparks.length - 1; i >= 0; i--) {
+          const sp = state.sparks[i];
+          if (!sp || !sp.mesh) { state.sparks.splice(i, 1); continue; }
+          sp.x += sp.vx * dt; sp.z += sp.vz * dt; sp.life -= dt;
+          sp.mesh.position.set(sp.x, 1.6, sp.z);
+          if (sp.life <= 0) { removeEntity(sp.mesh); state.sparks.splice(i, 1); }
+        }
+
+        if (state.snowGroup) {
+          state.snowGroup.children.forEach((flake) => {
+            flake.position.y -= flake.userData.speed * dt;
+            if (flake.position.y < 0.5) {
+              flake.position.y = 38 + Math.random() * 10;
+              flake.position.x = t.x + (Math.random() - 0.5) * 90;
+              flake.position.z = t.z + (Math.random() - 0.5) * 90;
+            }
+          });
+        }
+        if (state.eiffel) state.eiffel.rotation.y += 0.06 * dt;
+
+        if (camera) {
+          camera.position.lerp(new THREE.Vector3(t.x, 46, t.z + 32), 0.12);
+          camera.lookAt(t.x, 0, t.z - 5);
+        }
+
+        if (multiChannel && Math.random() < 0.35) {
+          try { multiChannel.postMessage({ type: 'state', id: clientId, x: t.x, z: t.z, angle: t.angle, charIndex: state.charIndex }); } catch (_) {}
+        }
+        prunePeers(performance.now());
+        drawRadar();
+        syncHud();
+      }
+
+      function drawRadar() {
+        const rc = document.getElementById('radarCanvas');
+        if (!rc || !state.truck) return;
+        const ctx = rc.getContext('2d');
+        const r = rc.width / 2;
+        ctx.clearRect(0, 0, rc.width, rc.height);
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.88)';
+        ctx.beginPath(); ctx.arc(r, r, r - 2, 0, Math.PI * 2); ctx.fill();
+
+        const scale = (r - 10) / WORLD_HALF;
+        const t = state.truck;
+
+        ctx.fillStyle = '#22c55e';
+        state.trashItems.forEach((tr) => { if (tr) ctx.fillRect(r + (tr.x - t.x) * scale * 0.65 - 1.5, r + (tr.z - t.z) * scale * 0.65 - 1.5, 3, 3); });
+        ctx.fillStyle = '#f97316';
+        state.destructibles.forEach((obj) => { if (obj) ctx.fillRect(r + (obj.x - t.x) * scale * 0.65 - 2, r + (obj.z - t.z) * scale * 0.65 - 2, 4, 4); });
+        ctx.fillStyle = '#ef4444';
+        state.enemies.forEach((en) => { if (en) ctx.fillRect(r + (en.x - t.x) * scale * 0.65 - 2, r + (en.z - t.z) * scale * 0.65 - 2, 4, 4); });
+        ctx.fillStyle = '#fb923c';
+        state.interceptors.forEach((ic) => { if (ic) ctx.fillRect(r + (ic.x - t.x) * scale * 0.65 - 2.5, r + (ic.z - t.z) * scale * 0.65 - 2.5, 5, 5); });
+        if (state.boss.hp > 0) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(r + (state.boss.x - t.x) * scale * 0.65, r + (state.boss.z - t.z) * scale * 0.65, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#34d399';
+        Object.values(state.peers).forEach((p) => {
+          if (!p) return;
+          ctx.beginPath(); ctx.arc(r + (p.x - t.x) * scale * 0.65, r + (p.z - t.z) * scale * 0.65, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#a78bfa';
+        state.bots.forEach((b) => {
+          if (!b) return;
+          ctx.fillRect(r + (b.x - t.x) * scale * 0.65 - 2.5, r + (b.z - t.z) * scale * 0.65 - 2.5, 5, 5);
+        });
+        ctx.fillStyle = '#fb7185';
+        state.rivalBots.forEach((rb) => {
+          if (!rb) return;
+          ctx.beginPath();
+          ctx.arc(r + (rb.x - t.x) * scale * 0.65, r + (rb.z - t.z) * scale * 0.65, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(r, r, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBox');
+        if (!el) return;
+        el.textContent = msg; el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+      }
+
+      function syncHud() {
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        const chap = getChapter(state.stage);
+        setTxt('hudStage', `${state.stage}/${MAX_STAGES}`);
+        setTxt('hudAct', chap.act);
+        setTxt('hudStoryTitle', chap.title);
+        setTxt('hudHp', `${Math.round(state.truck.hp)}/${Math.round(state.truck.shield)}`);
+        setTxt('hudScore', String(state.score));
+        setTxt('hudBag', `${state.bag}/${state.bagMax}`);
+        const bp = state.boss.maxHp > 0 ? Math.max(0, Math.round((state.boss.hp / state.boss.maxHp) * 100)) : 0;
+        setTxt('hudBoss', `${bp}%`);
+        const remDestruct = state.destructibles.length;
+        setTxt('hudDestruct', `${Math.max(0, state.destructTotal - remDestruct)}/${state.destructTotal}`);
+        setTxt('hudHours', `${Number(state.hours || 0).toFixed(1)}h`);
+        setTxt('hudPeers', String(1 + Object.keys(state.peers).length));
+        setTxt('hudBots', String(state.botAiEnabled ? state.bots.length : 0));
+        setTxt('hudRivalBots', String(state.enemyBotAiEnabled ? state.rivalBots.length : 0));
+        setTxt('hudAiMode', state.autoPilot ? state.autoMode : 'MANUAL');
+        setTxt('hudMissionMode', state.missionsMode === 'nada' ? 'NADA' : 'ATIVA');
+        setTxt('btnBotAi', `BOTS: ${state.botAiEnabled ? 'ON' : 'OFF'}`);
+        setTxt('btnEnemyBotAi', `RIVAIS: ${state.enemyBotAiEnabled ? 'ON' : 'OFF'}`);
+        setTxt('btnAutoFire', `TIRO AUTO: ${state.autoFire ? 'ON' : 'OFF'}`);
+        setTxt('btnAutoPilot', `AUTO: ${state.autoPilot ? 'ON' : 'OFF'}`);
+      }
+
+      function renderChars() {
+        const grid = document.getElementById('charGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        CHARACTERS.forEach((c, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ctrl-btn rounded-xl py-2 px-2 text-xs font-extrabold ${state.charIndex === i ? 'ring-2 ring-sky-400 text-sky-200' : 'text-white'}`;
+          btn.textContent = c.name;
+          btn.addEventListener('click', () => {
+            state.charIndex = i; renderChars(); buildTruckMesh(); saveGame();
+            showToast(`${c.name} selecionado`);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function bindHold(id, key) {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (['left', 'right', 'up', 'down'].includes(key) && state.autoPilot) { state.autoPilot = false; syncHud(); }
+          state.input[key] = true; btn.classList.add('active');
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
+          btn.addEventListener(ev, () => { state.input[key] = false; btn.classList.remove('active'); })
+        );
+      }
+
+      bindHold('btnLeft', 'left'); bindHold('btnRight', 'right'); bindHold('btnUp', 'up'); bindHold('btnDown', 'down'); bindHold('btnFire', 'fire');
+
+      window.addEventListener('keydown', (e) => {
+        const c = e.code;
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c)) e.preventDefault();
+        if (['KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'].includes(c) && !e.shiftKey && state.autoPilot) {
+          state.autoPilot = false; syncHud();
+        }
+        if (c === 'KeyA' || c === 'ArrowLeft') state.input.left = true;
+        if (c === 'KeyD' || c === 'ArrowRight') state.input.right = true;
+        if (c === 'KeyW' || c === 'ArrowUp') state.input.up = true;
+        if (c === 'KeyS' || c === 'ArrowDown') state.input.down = true;
+        if (c === 'KeyF') state.input.fire = true;
+        if (c === 'KeyB' && !e.repeat) fireSnowball();
+        if (c === 'KeyC' && !e.repeat) compactTrashBag();
+        if (c === 'KeyR' && !e.repeat) unstuckTruck();
+        if (c === 'KeyG' && !e.repeat) {
+          state.presetIndex = 1;
+          applyEnginePreset();
+        }
+        if (c === 'KeyA' && e.shiftKey && !e.repeat) { state.autoPilot = !state.autoPilot; syncHud(); }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const c = e.code;
+        if (c === 'KeyA' || c === 'ArrowLeft') state.input.left = false;
+        if (c === 'KeyD' || c === 'ArrowRight') state.input.right = false;
+        if (c === 'KeyW' || c === 'ArrowUp') state.input.up = false;
+        if (c === 'KeyS' || c === 'ArrowDown') state.input.down = false;
+        if (c === 'KeyF') state.input.fire = false;
+      });
+
+      document.getElementById('btnPlay').addEventListener('click', () => {
+        const stageEl = document.getElementById('stageInput');
+        const reqStage = Math.max(1, Math.min(MAX_STAGES, Number(stageEl ? stageEl.value : state.stage) || 1));
+        if (reqStage !== state.stage) buildStage(reqStage);
+        document.getElementById('menuModal').classList.add('hidden');
+        state.running = true; state.pausedByModal = false; state.autoFire = true;
+        syncHud(); showToast(`Turno iniciado — Fase ${state.stage}/${MAX_STAGES}`);
+      });
+
+      document.getElementById('btnMenu').addEventListener('click', () => {
+        state.pausedByModal = true;
+        document.getElementById('stageInput').value = String(state.stage);
+        renderChars(); document.getElementById('menuModal').classList.remove('hidden');
+      });
+
+      document.getElementById('btnPreset').addEventListener('click', () => {
+        state.presetIndex = (state.presetIndex + 1) % PRESETS.length;
+        applyEnginePreset();
+      });
+
+      document.getElementById('btnRageEngine').addEventListener('click', () => {
+        state.presetIndex = 1;
+        applyEnginePreset();
+      });
+
+      document.getElementById('btnMultiPing').addEventListener('click', () => {
+        if (multiChannel) {
+          try { multiChannel.postMessage({ type: 'ping', id: clientId, x: state.truck.x, z: state.truck.z, angle: state.truck.angle, charIndex: state.charIndex }); } catch (_) {}
+        }
+        const count = 1 + Object.keys(state.peers).length;
+        showToast(`Multiplayer ativo (${count} jogador${count > 1 ? 'es' : ''})!`);
+      });
+
+      document.getElementById('btnCup').addEventListener('click', () => {
+        state.pausedByModal = true;
+        const nameInput = document.getElementById('cupPilotName');
+        const ch = CHARACTERS[state.charIndex] || CHARACTERS[0];
+        if (nameInput && !nameInput.value) nameInput.value = ch.name;
+        renderCup();
+        broadcastCupSync(true);
+        const el = document.getElementById('cupModal'); el.classList.remove('hidden'); el.classList.add('flex');
+      });
+      document.getElementById('btnSyncCup').addEventListener('click', () => {
+        broadcastCupSync(true);
+        renderCup();
+        showToast('Ranking online sincronizado!');
+      });
+      document.getElementById('btnCloseCup').addEventListener('click', () => {
+        const el = document.getElementById('cupModal'); el.classList.add('hidden'); el.classList.remove('flex'); state.pausedByModal = false;
+      });
+      document.getElementById('btnSubmitCup').addEventListener('click', () => {
+        const entry = { name: getPilotName(), stage: state.stage, score: state.score, origin: 'ONLINE' };
+        addCupEntry(entry);
+        if (multiChannel) { try { multiChannel.postMessage({ type: 'cup', id: clientId, entry }); } catch (_) {} }
+        showToast('Pontuação enviada ao ranking online!');
+      });
+      document.getElementById('btnResetCup').addEventListener('click', () => {
+        state.cupScores = []; saveCup(); renderCup(); showToast('Ranking limpo.');
+      });
+
+      document.getElementById('btnSnowball').addEventListener('click', fireSnowball);
+      document.getElementById('btnCompact').addEventListener('click', compactTrashBag);
+      document.getElementById('btnBotAi').addEventListener('click', () => {
+        state.botAiEnabled = !state.botAiEnabled;
+        if (state.botAiEnabled && state.bots.length === 0) spawnBotFleet(3);
+        syncHud();
+        showToast(state.botAiEnabled ? 'IA de Bots ativada!' : 'IA de Bots pausada.');
+      });
+      document.getElementById('btnEnemyBotAi').addEventListener('click', () => {
+        state.enemyBotAiEnabled = !state.enemyBotAiEnabled;
+        if (state.enemyBotAiEnabled && state.rivalBots.length === 0) spawnEnemyBotFleet(2 + Math.min(3, Math.floor(state.stage / 3)));
+        syncHud();
+        showToast(state.enemyBotAiEnabled ? 'IA de Bots Inimigos ativada!' : 'IA de Bots Inimigos pausada.');
+      });
+      document.getElementById('btnAutoFire').addEventListener('click', () => { state.autoFire = !state.autoFire; syncHud(); });
+      document.getElementById('btnAutoPilot').addEventListener('click', () => { state.autoPilot = !state.autoPilot; syncHud(); });
+
+      document.getElementById('btnGemini').addEventListener('click', () => {
+        state.pausedByModal = true;
+        const el = document.getElementById('geminiModal'); el.classList.remove('hidden'); el.classList.add('flex');
+        const input = document.getElementById('geminiPrompt');
+        if (input && !input.value.trim()) askGeminiCopilot('Qual a melhor jogada agora?');
+      });
+      document.getElementById('btnCloseGemini').addEventListener('click', () => {
+        const el = document.getElementById('geminiModal'); el.classList.add('hidden'); el.classList.remove('flex'); state.pausedByModal = false;
+      });
+      document.getElementById('btnAskGemini').addEventListener('click', () => {
+        const input = document.getElementById('geminiPrompt');
+        askGeminiCopilot(input ? input.value : '');
+      });
+
+      document.getElementById('btnRadio').addEventListener('click', () => {
+        state.pausedByModal = true;
+        const el = document.getElementById('radioModal'); el.classList.remove('hidden'); el.classList.add('flex');
+      });
+      document.getElementById('btnCloseRadio').addEventListener('click', () => {
+        const el = document.getElementById('radioModal'); el.classList.add('hidden'); el.classList.remove('flex'); state.pausedByModal = false;
+      });
+      document.getElementById('btnExportHtml').addEventListener('click', () => {
+        try {
+          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'index.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Arquivo index.html exportado para publicação!');
+        } catch (_) {
+          showToast('Use o menu do editor para salvar index.html.');
+        }
+      });
+
+      document.getElementById('btnEndingCup').addEventListener('click', () => {
+        closeEndingModal(); renderCup();
+        const el = document.getElementById('cupModal'); el.classList.remove('hidden'); el.classList.add('flex');
+      });
+      document.getElementById('btnEndingNgPlus').addEventListener('click', () => {
+        closeEndingModal(); state.ngPlus += 1; buildStage(1); state.running = true; state.pausedByModal = false;
+        showToast(`Iniciando NG+${state.ngPlus}!`);
+      });
+      document.getElementById('btnEndingRestart').addEventListener('click', () => {
+        closeEndingModal(); state.score = 0; state.kills = 0; state.ngPlus = 0; buildStage(1); state.running = true; state.pausedByModal = false;
+        showToast('Nova campanha iniciada na Fase 1!');
+      });
+
+      window.addEventListener('beforeunload', () => {
+        try { if (multiChannel) { multiChannel.postMessage({ type: 'bye', id: clientId }); multiChannel.close(); } } catch (_) {}
+      });
+
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let lastNow = 0;
+      function animate(now) {
+        const safeNow = typeof now === 'number' && Number.isFinite(now) ? now : performance.now();
+        if (!lastNow) lastNow = safeNow;
+        const dt = Math.min(0.05, Math.max(0, (safeNow - lastNow) / 1000));
+        lastNow = safeNow;
+
+        tick(dt);
+        if (renderer && scene && camera) renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        try {
+          loadSave();
+          const contBtn = document.getElementById('btnContinue');
+          if (contBtn) contBtn.textContent = `Continuar (F${state.stage})`;
+          initMultiplayer(); initThree(); renderChars(); buildStage(state.stage); syncHud();
+          // Inicia o jogo automaticamente para evitar tela bloqueada no preview
+          const menuEl = document.getElementById('menuModal');
+          if (menuEl) menuEl.classList.add('hidden');
+          state.running = true;
+          state.pausedByModal = false;
+          state.autoFire = true;
+          showToast(`GTA Lixo iniciado — Fase ${state.stage}/${MAX_STAGES}`);
+        } catch (err) {
+          showToast('Erro ao iniciar: ' + (err && err.message ? err.message : 'verifique o console'));
+        }
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
